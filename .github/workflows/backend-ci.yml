@@ -1,0 +1,70 @@
+name: Backend CI
+
+on:
+  push:
+    paths:
+      - 'Back_end/**'
+      - '.github/workflows/backend-ci.yml'
+  pull_request:
+    paths:
+      - 'Back_end/**'
+      - '.github/workflows/backend-ci.yml'
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: audionovelas_db
+          POSTGRES_USER: audionovelas
+          POSTGRES_PASSWORD: audionovelas_ci_pass
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U audionovelas -d audionovelas_db"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 25 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '25'
+          cache: 'maven'
+          cache-dependency-path: 'Back_end/pom.xml'
+
+      - name: Make Maven wrapper executable
+        working-directory: Back_end
+        run: chmod +x ./mvnw
+
+      - name: Build and verify backend
+        working-directory: Back_end
+        env:
+          POSTGRES_HOST: localhost
+          POSTGRES_PORT: 5432
+          POSTGRES_DB: audionovelas_db
+          POSTGRES_USER: audionovelas
+          POSTGRES_PASSWORD: audionovelas_ci_pass
+          REDIS_HOST: localhost
+          REDIS_PORT: 6379
+          REDIS_PASSWORD: ""
+          CORS_ALLOWED_ORIGINS: http://localhost:3000
+        run: ./mvnw -B verify
