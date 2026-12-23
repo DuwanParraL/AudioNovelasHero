@@ -35,6 +35,21 @@ management:
 app:
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000}
+  jwt:
+    secret: ${JWT_SECRET:dev-only-jwt-secret-change-me-32-bytes-minimum-key}
+    expiration-seconds: ${JWT_EXPIRATION_SECONDS:3600}
+  auth:
+    admin-seed:
+      enabled: ${ADMIN_SEED_ENABLED:false}
+      username: ${ADMIN_SEED_USERNAME:admin}
+      password: ${ADMIN_SEED_PASSWORD:}
+      display-name: ${ADMIN_SEED_DISPLAY_NAME:Administrador}
+      email: ${ADMIN_SEED_EMAIL:}
+  rate-limit:
+    auth:
+      enabled: ${RATE_LIMIT_AUTH_ENABLED:true}
+      max-requests: ${RATE_LIMIT_AUTH_MAX_REQUESTS:10}
+      window-seconds: ${RATE_LIMIT_AUTH_WINDOW_SECONDS:60}
   storage:
     s3:
       endpoint: ${S3_ENDPOINT:http://localhost:8333}
@@ -44,3 +59,8 @@ app:
       bucket-audio: ${S3_BUCKET_AUDIO:audionovelas-audio}
       bucket-covers: ${S3_BUCKET_COVERS:audionovelas-covers}
       path-style-access: ${S3_PATH_STYLE_ACCESS:true}
+      auto-create-buckets: ${S3_AUTO_CREATE_BUCKETS:true}
+      presign-upload-ttl-minutes: ${S3_PRESIGN_UPLOAD_TTL_MINUTES:15}
+      presign-stream-ttl-minutes: ${S3_PRESIGN_STREAM_TTL_MINUTES:120}
+      max-audio-size-bytes: ${S3_MAX_AUDIO_SIZE_BYTES:262144000}
+      max-image-size-bytes: ${S3_MAX_IMAGE_SIZE_BYTES:10485760}

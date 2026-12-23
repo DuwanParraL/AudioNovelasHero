@@ -67,4 +67,6 @@ jobs:
           REDIS_PORT: 6379
           REDIS_PASSWORD: ""
           CORS_ALLOWED_ORIGINS: http://localhost:3000
+          S3_AUTO_CREATE_BUCKETS: "false"
+          ADMIN_SEED_ENABLED: "false"
         run: ./mvnw -B verify
