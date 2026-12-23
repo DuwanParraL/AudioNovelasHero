@@ -37,6 +37,7 @@ import tools.jackson.databind.json.JsonMapper;
 @TestPropertySource(properties = {
         "app.storage.s3.auto-create-buckets=false",
         "app.auth.admin-seed.enabled=false",
+        "app.rate-limit.trust-forwarded-headers=true",
         "app.rate-limit.auth.enabled=true",
         "app.rate-limit.auth.max-requests=5",
         "app.rate-limit.auth.window-seconds=60"

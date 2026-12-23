@@ -12,6 +12,7 @@ import com.audionovelashero.api.media.domain.MediaPurpose;
 import com.audionovelashero.api.media.dto.MediaAssetResponse;
 import com.audionovelashero.api.media.dto.PresignedUploadRequest;
 import com.audionovelashero.api.media.dto.PresignedUploadResponse;
+import com.audionovelashero.api.media.dto.PresignedUrlResult;
 import com.audionovelashero.api.media.repository.MediaAssetRepository;
 import java.time.Duration;
 import java.time.Instant;
@@ -19,16 +20,20 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.model.HeadObjectRequest;
 import software.amazon.awssdk.services.s3.model.HeadObjectResponse;
 import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.model.S3Exception;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
+import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
+import software.amazon.awssdk.services.s3.presigner.model.PresignedGetObjectRequest;
 import software.amazon.awssdk.services.s3.presigner.model.PresignedPutObjectRequest;
 import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest;
 
@@ -156,6 +161,73 @@ public class MediaService {
 
         MediaAsset savedAsset = mediaAssetRepository.save(asset);
         return MediaAssetResponse.from(savedAsset);
+    }
+
+    public PresignedUrlResult generateAudioStreamUrl(String audioObjectKey) {
+        if (audioObjectKey == null || audioObjectKey.isBlank()) {
+            throw new BusinessRuleException("La clave del archivo de audio no puede estar vacía.");
+        }
+
+        PresignedGetObjectRequest presigned = presignGetObject(
+                storageProperties.bucketAudio(),
+                audioObjectKey
+        );
+        return new PresignedUrlResult(presigned.url().toString(), presigned.expiration());
+    }
+
+    public String generateCoverUrl(String coverObjectKey) {
+        if (coverObjectKey == null || coverObjectKey.isBlank()) {
+            return null;
+        }
+
+        return presignGetObject(storageProperties.bucketCovers(), coverObjectKey)
+                .url()
+                .toString();
+    }
+
+    @Transactional(readOnly = true)
+    public MediaAsset getReadyAsset(UUID assetId, MediaPurpose expectedPurpose) {
+        MediaAsset asset = mediaAssetRepository.findById(assetId)
+                .orElseThrow(() -> new ResourceNotFoundException("Recurso multimedia", assetId));
+
+        if (asset.getPurpose() != expectedPurpose) {
+            throw new BusinessRuleException(
+                    "El recurso multimedia '%s' no corresponde al propósito esperado (%s)."
+                            .formatted(assetId, expectedPurpose)
+            );
+        }
+        if (asset.getStatus() != MediaAssetStatus.READY) {
+            throw new BusinessRuleException(
+                    "El recurso multimedia '%s' no está listo para su uso (estado actual: %s)."
+                            .formatted(assetId, asset.getStatus())
+            );
+        }
+
+        return asset;
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<MediaAsset> findReadyAssetByObjectKey(String objectKey) {
+        if (objectKey == null || objectKey.isBlank()) {
+            return Optional.empty();
+        }
+
+        return mediaAssetRepository.findByObjectKey(objectKey)
+                .filter(asset -> asset.getStatus() == MediaAssetStatus.READY);
+    }
+
+    private PresignedGetObjectRequest presignGetObject(String bucketName, String objectKey) {
+        GetObjectRequest getObjectRequest = GetObjectRequest.builder()
+                .bucket(bucketName)
+                .key(objectKey)
+                .build();
+
+        GetObjectPresignRequest presignRequest = GetObjectPresignRequest.builder()
+                .signatureDuration(Duration.ofMinutes(storageProperties.presignStreamTtlMinutes()))
+                .getObjectRequest(getObjectRequest)
+                .build();
+
+        return s3Presigner.presignGetObject(presignRequest);
     }
 
     private HeadObjectResponse headObjectOrThrow(String bucketName, String objectKey) {

@@ -1,6 +1,7 @@
 package com.audionovelashero.api.auth.security;
 
 import com.audionovelashero.api.auth.config.RateLimitProperties;
+import com.audionovelashero.api.auth.config.RateLimitProxyProperties;
 import com.audionovelashero.api.common.exception.ProblemResponseWriter;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -24,15 +25,18 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
 
     private final AuthRateLimitService authRateLimitService;
     private final RateLimitProperties properties;
+    private final RateLimitProxyProperties proxyProperties;
     private final ProblemResponseWriter problemResponseWriter;
 
     public AuthRateLimitFilter(
             AuthRateLimitService authRateLimitService,
             RateLimitProperties properties,
+            RateLimitProxyProperties proxyProperties,
             ProblemResponseWriter problemResponseWriter
     ) {
         this.authRateLimitService = authRateLimitService;
         this.properties = properties;
+        this.proxyProperties = proxyProperties;
         this.problemResponseWriter = problemResponseWriter;
     }
 
@@ -84,13 +88,15 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
     }
 
     private String extractClientIp(HttpServletRequest request) {
-        String forwardedFor = request.getHeader(X_FORWARDED_FOR_HEADER);
-        if (forwardedFor != null && !forwardedFor.isBlank()) {
-            String[] candidates = forwardedFor.split(",");
-            for (String candidate : candidates) {
-                String sanitized = sanitizeForKey(candidate);
-                if (!sanitized.isEmpty()) {
-                    return sanitized;
+        if (proxyProperties.trustForwardedHeaders()) {
+            String forwardedFor = request.getHeader(X_FORWARDED_FOR_HEADER);
+            if (forwardedFor != null && !forwardedFor.isBlank()) {
+                String[] candidates = forwardedFor.split(",");
+                for (String candidate : candidates) {
+                    String sanitized = sanitizeForKey(candidate);
+                    if (!sanitized.isEmpty()) {
+                        return sanitized;
+                    }
                 }
             }
         }

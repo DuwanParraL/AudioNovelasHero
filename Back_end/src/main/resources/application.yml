@@ -46,6 +46,7 @@ app:
       display-name: ${ADMIN_SEED_DISPLAY_NAME:Administrador}
       email: ${ADMIN_SEED_EMAIL:}
   rate-limit:
+    trust-forwarded-headers: ${RATE_LIMIT_TRUST_FORWARDED_HEADERS:false}
     auth:
       enabled: ${RATE_LIMIT_AUTH_ENABLED:true}
       max-requests: ${RATE_LIMIT_AUTH_MAX_REQUESTS:10}

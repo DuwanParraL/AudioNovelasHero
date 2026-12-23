@@ -9,16 +9,22 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
-@EnableConfigurationProperties(RateLimitProperties.class)
+@EnableConfigurationProperties({RateLimitProperties.class, RateLimitProxyProperties.class})
 public class AuthRateLimitConfig {
 
     @Bean
     public AuthRateLimitFilter authRateLimitFilter(
             AuthRateLimitService authRateLimitService,
             RateLimitProperties rateLimitProperties,
+            RateLimitProxyProperties rateLimitProxyProperties,
             ProblemResponseWriter problemResponseWriter
     ) {
-        return new AuthRateLimitFilter(authRateLimitService, rateLimitProperties, problemResponseWriter);
+        return new AuthRateLimitFilter(
+                authRateLimitService,
+                rateLimitProperties,
+                rateLimitProxyProperties,
+                problemResponseWriter
+        );
     }
 
     @Bean
